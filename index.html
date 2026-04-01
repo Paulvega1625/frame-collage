@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Frame Collage</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+:root{--bg:#0a0a0a;--surface:#111;--border:#222;--accent:#e8ff47;--accent2:#ff6b35;--blue:#4af0ff;--text:#f0f0f0;--muted:#555;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Space Mono',monospace;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:32px 16px;}
+header{text-align:center;margin-bottom:32px;}
+h1{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(1.8rem,4vw,3rem);letter-spacing:-2px;}
+h1 span{color:var(--accent);}
+.subtitle{font-size:.68rem;color:var(--muted);margin-top:6px;letter-spacing:3px;text-transform:uppercase;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:24px;width:100%;max-width:600px;margin-bottom:16px;}
+.drop-zone{border:2px dashed var(--border);border-radius:4px;padding:40px 24px;text-align:center;cursor:pointer;transition:all .2s;position:relative;}
+.drop-zone:hover{border-color:var(--accent);background:rgba(232,255,71,.04);}
+.drop-icon{font-size:2rem;margin-bottom:8px;display:block;}
+.drop-title{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;margin-bottom:4px;}
+.drop-sub{font-size:.68rem;color:var(--muted);}
+input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer;}
+#videoInfo{display:none;font-size:.68rem;color:var(--accent2);margin-top:10px;padding:8px 14px;background:rgba(255,107,53,.08);border:1px solid rgba(255,107,53,.2);border-radius:2px;}
+.section-label{font-size:.58rem;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin:18px 0 10px;display:flex;align-items:center;gap:10px;}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border);}
+.mode-toggle{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--border);border-radius:4px;overflow:hidden;}
+.mode-btn{padding:10px 8px;background:transparent;border:none;border-right:1px solid var(--border);color:var(--muted);font-family:'Space Mono',monospace;font-size:.68rem;cursor:pointer;text-align:center;transition:all .2s;line-height:1.4;}
+.mode-btn:last-child{border-right:none;}
+.mode-btn.active{background:rgba(232,255,71,.07);color:var(--accent);border-bottom:2px solid var(--accent);}
+.mode-btn .mi{font-size:1rem;display:block;margin-bottom:2px;}
+.mode-btn .mn{font-weight:700;display:block;letter-spacing:1px;text-transform:uppercase;font-size:.62rem;}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;}
+.full{grid-column:1/-1;}
+.control-group label{display:block;font-size:.6rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:7px;}
+select{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 11px;font-family:'Space Mono',monospace;font-size:.76rem;border-radius:2px;cursor:pointer;outline:none;appearance:none;width:100%;}
+select:focus{border-color:var(--accent);}
+input[type="range"]{-webkit-appearance:none;height:3px;background:var(--border);outline:none;margin-top:11px;cursor:pointer;width:100%;}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;background:var(--accent);border-radius:50%;cursor:pointer;}
+.num-input{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 11px;font-family:'Space Mono',monospace;font-size:.85rem;border-radius:2px;width:100%;outline:none;text-align:center;}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:var(--bg);border:1px solid var(--border);border-radius:2px;}
+.toggle-row span{font-size:.7rem;} .toggle-row small{font-size:.58rem;color:var(--muted);display:block;margin-top:2px;}
+.toggle-switch{position:relative;width:34px;height:19px;cursor:pointer;flex-shrink:0;}
+.toggle-switch input{opacity:0;width:0;height:0;}
+.toggle-slider{position:absolute;inset:0;background:var(--border);border-radius:20px;transition:.2s;}
+.toggle-slider::before{content:'';position:absolute;width:13px;height:13px;left:3px;top:3px;background:var(--muted);border-radius:50%;transition:.2s;}
+.toggle-switch input:checked+.toggle-slider{background:rgba(232,255,71,.2);}
+.toggle-switch input:checked+.toggle-slider::before{transform:translateX(15px);background:var(--accent);}
+.split-preview{font-size:.62rem;color:var(--blue);margin-top:7px;}
+.btn{display:block;width:100%;margin-top:20px;padding:12px;background:var(--accent);color:#000;border:none;font-family:'Syne',sans-serif;font-weight:700;font-size:.88rem;letter-spacing:1px;cursor:pointer;border-radius:2px;transition:all .15s;}
+.btn:hover{background:#d4eb00;}
+.btn:disabled{background:var(--border);color:var(--muted);cursor:not-allowed;}
+.progress-wrap{display:none;margin-top:18px;}
+.progress-label{font-size:.66rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:7px;display:flex;justify-content:space-between;}
+.progress-bar-bg{height:3px;background:var(--border);border-radius:2px;overflow:hidden;}
+.progress-bar{height:100%;background:var(--accent);width:0%;transition:width .3s;}
+.log{margin-top:7px;font-size:.6rem;color:var(--blue);min-height:13px;}
+.result-card{display:none;}
+.tag{font-size:.56rem;letter-spacing:2px;text-transform:uppercase;padding:2px 7px;border:1px solid var(--border);color:var(--muted);border-radius:2px;display:inline-block;margin-top:8px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>FRAME<span>.</span>COLLAGE</h1>
+  <p class="subtitle">Detección de escenas · Multi-collage · Web</p>
+</header>
+
+<div class="card">
+  <div class="drop-zone" id="dropZone">
+    <span class="drop-icon">🎬</span>
+    <div class="drop-title">Arrastra tu video aquí</div>
+    <div class="drop-sub">MP4, MOV, AVI, WEBM · Funciona en cualquier dispositivo</div>
+    <input type="file" id="videoInput" accept="video/*">
+  </div>
+  <div id="videoInfo"></div>
+
+  <div class="section-label">Modo de captura</div>
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="modeInicio" onclick="setMode('inicio')">
+      <span class="mi">⚡</span><span class="mn">Inicio de escena</span>
+    </button>
+    <button class="mode-btn" id="modeMejor" onclick="setMode('mejor')">
+      <span class="mi">🎯</span><span class="mn">Mejor frame</span>
+    </button>
+  </div>
+
+  <div class="controls">
+    <div class="control-group">
+      <label>Frames por collage</label>
+      <select id="fpc">
+        <option value="4">4 (2×2)</option>
+        <option value="6">6 (3×2)</option>
+        <option value="9" selected>9 (3×3)</option>
+        <option value="12">12 (4×3)</option>
+        <option value="16">16 (4×4)</option>
+        <option value="20">20 (5×4)</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label>Número de collages</label>
+      <input type="number" class="num-input" id="nc" min="1" max="10" value="1">
+    </div>
+    <div class="full"><div class="split-preview" id="splitPreview"></div></div>
+    <div class="control-group full">
+      <div class="toggle-row">
+        <div><span>🎥 Detectar planos secuencia</span><small>Cambios graduales sin corte duro</small></div>
+        <label class="toggle-switch"><input type="checkbox" id="useSeq" checked><span class="toggle-slider"></span></label>
+      </div>
+    </div>
+    <div class="control-group">
+      <label>Tamaño de frame</label>
+      <select id="frameSize">
+        <option value="240">Pequeño</option>
+        <option value="320" selected>Mediano</option>
+        <option value="400">Grande</option>
+        <option value="480">XL</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label>Sensibilidad cortes</label>
+      <select id="hardThresh">
+        <option value="0.45">Muy sensible</option>
+        <option value="0.35">Sensible</option>
+        <option value="0.25" selected>Medio</option>
+        <option value="0.15">Estricto</option>
+        <option value="0.08">Muy estricto</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-label"><span id="progressStage">Procesando</span><span id="progressPct">--</span></div>
+    <div class="progress-bar-bg"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="log" id="logLine">Subiendo video al servidor…</div>
+  </div>
+
+  <button class="btn" id="processBtn" disabled>Selecciona un video primero</button>
+</div>
+
+<div class="card result-card" id="resultCard">
+  <div style="font-family:'Syne',sans-serif;font-size:.75rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:12px;">▸ Collages listos</div>
+  <button class="btn" id="downloadBtn">↓ Descargar collages (ZIP)</button>
+  <div><span class="tag">procesado en servidor · sin guardar tu video</span></div>
+</div>
+
+<script>
+let currentMode = 'inicio';
+let selectedFile = null;
+let resultBlob = null;
+
+function setMode(m){
+  currentMode=m;
+  document.getElementById('modeInicio').classList.toggle('active',m==='inicio');
+  document.getElementById('modeMejor').classList.toggle('active',m==='mejor');
+}
+
+function updatePreview(){
+  const f=parseInt(document.getElementById('fpc').value);
+  const n=parseInt(document.getElementById('nc').value)||1;
+  document.getElementById('splitPreview').textContent=`→ ${n} collage${n>1?'s':''} de ${f} frames = ${f*n} frames en total`;
+}
+document.getElementById('fpc').addEventListener('change',updatePreview);
+document.getElementById('nc').addEventListener('input',updatePreview);
+updatePreview();
+
+const dropZone=document.getElementById('dropZone');
+dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.style.borderColor='var(--accent)';});
+dropZone.addEventListener('dragleave',()=>dropZone.style.borderColor='');
+dropZone.addEventListener('drop',e=>{e.preventDefault();dropZone.style.borderColor='';const f=e.dataTransfer.files[0];if(f)loadFile(f);});
+document.getElementById('videoInput').addEventListener('change',e=>{if(e.target.files[0])loadFile(e.target.files[0]);});
+
+function loadFile(file){
+  selectedFile=file;
+  const info=document.getElementById('videoInfo');
+  info.style.display='block';
+  info.textContent=`▸ ${file.name}  ·  ${(file.size/1024/1024).toFixed(1)} MB`;
+  const btn=document.getElementById('processBtn');
+  btn.disabled=false;
+  btn.textContent='Generar collages';
+}
+
+document.getElementById('processBtn').addEventListener('click',async()=>{
+  if(!selectedFile)return;
+  const btn=document.getElementById('processBtn');
+  btn.disabled=true;
+  btn.textContent='Procesando…';
+  document.getElementById('progressWrap').style.display='block';
+  document.getElementById('resultCard').style.display='none';
+  document.getElementById('progressBar').style.width='10%';
+  document.getElementById('logLine').textContent='Subiendo video…';
+
+  const fd=new FormData();
+  fd.append('video',selectedFile);
+  fd.append('fpc',document.getElementById('fpc').value);
+  fd.append('nc',document.getElementById('nc').value||'1');
+  fd.append('mode',currentMode);
+  fd.append('hard_thresh',document.getElementById('hardThresh').value);
+  fd.append('use_seq',document.getElementById('useSeq').checked?'true':'false');
+  fd.append('frame_size',document.getElementById('frameSize').value);
+
+  try{
+    document.getElementById('progressBar').style.width='40%';
+    document.getElementById('logLine').textContent='Detectando escenas…';
+
+    const res=await fetch('/process',{method:'POST',body:fd});
+    if(!res.ok)throw new Error('Error en servidor');
+
+    document.getElementById('progressBar').style.width='90%';
+    document.getElementById('logLine').textContent='Generando collages…';
+
+    resultBlob=await res.blob();
+    document.getElementById('progressBar').style.width='100%';
+    document.getElementById('progressWrap').style.display='none';
+    document.getElementById('resultCard').style.display='block';
+    btn.disabled=false;
+    btn.textContent='Regenerar';
+    document.getElementById('resultCard').scrollIntoView({behavior:'smooth'});
+  }catch(e){
+    document.getElementById('logLine').textContent='Error: '+e.message;
+    document.getElementById('progressBar').style.width='0%';
+    btn.disabled=false;
+    btn.textContent='Reintentar';
+  }
+});
+
+document.getElementById('downloadBtn').addEventListener('click',()=>{
+  if(!resultBlob)return;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(resultBlob);
+  a.download='collages.zip';
+  a.click();
+});
+</script>
+</body>
+</html>
